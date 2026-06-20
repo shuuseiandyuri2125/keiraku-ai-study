@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>経絡AI学習</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">国家試験対策 / 七経絡</p>
+          <h1>経絡AI学習</h1>
+        </div>
+        <div class="voice-controls">
+          <button class="icon-button" id="voiceToggle" aria-pressed="true" title="音声オン/オフ">音声</button>
+          <select id="voiceSelect" aria-label="読み上げ音声"></select>
+          <label class="rate-control">
+            速さ
+            <input id="rateRange" type="range" min="0.72" max="1.2" step="0.04" value="0.9" />
+          </label>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="side-panel">
+          <nav class="mode-tabs" aria-label="学習モード">
+            <button class="mode-tab active" data-mode="listen">聞く</button>
+            <button class="mode-tab" data-mode="quiz">クイズ</button>
+            <button class="mode-tab" data-mode="points">経穴</button>
+            <button class="mode-tab" data-mode="teacher">AI先生</button>
+            <button class="mode-tab" data-mode="review">苦手</button>
+          </nav>
+
+          <section class="meridian-picker" aria-labelledby="meridianTitle">
+            <div class="section-heading">
+              <h2 id="meridianTitle">経絡</h2>
+              <span id="coverageBadge">0穴</span>
+            </div>
+            <div class="meridian-list" id="meridianList"></div>
+          </section>
+        </aside>
+
+        <section class="stage">
+          <section class="primary-panel" id="listenPanel" data-panel="listen">
+            <div class="section-heading">
+              <h2>耳で覚える</h2>
+              <div class="segmented">
+                <button class="active" data-listen-kind="sequence">順番</button>
+                <button data-listen-kind="points">経穴</button>
+                <button data-listen-kind="inward">中心へ</button>
+                <button data-listen-kind="attributes">属性</button>
+                <button data-listen-kind="trunk">体幹</button>
+              </div>
+            </div>
+            <div class="listen-card">
+              <p id="listenLabel" class="listen-label">経絡の順番</p>
+              <p id="listenText" class="listen-text"></p>
+              <div class="listen-actions">
+                <button id="prevListen">前へ</button>
+                <button class="primary-action" id="speakListen">読む</button>
+                <button id="speakAllListen">全て読む</button>
+                <button id="nextListen">次へ</button>
+                <button id="autoListen" aria-pressed="false">連続</button>
+              </div>
+            </div>
+            <div class="mini-grid" id="sequenceStrip"></div>
+          </section>
+
+          <section class="primary-panel hidden" id="quizPanel" data-panel="quiz">
+            <div class="section-heading">
+              <h2>クイズ</h2>
+              <div class="segmented">
+                <button class="active" data-quiz-kind="mix">混合</button>
+                <button data-quiz-kind="sequence">順番</button>
+                <button data-quiz-kind="point">経穴</button>
+                <button data-quiz-kind="attribute">属性</button>
+              </div>
+            </div>
+            <div class="quiz-card">
+              <p class="quiz-meta" id="quizMeta">問題</p>
+              <h3 id="quizPrompt"></h3>
+              <div id="quizOptions" class="quiz-options"></div>
+              <p id="quizFeedback" class="quiz-feedback"></p>
+              <div class="quiz-actions">
+                <button class="primary-action" id="newQuestion">次の問題</button>
+                <button id="readQuestion">問題を読む</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="primary-panel hidden" id="pointsPanel" data-panel="points">
+            <div class="section-heading">
+              <h2>経穴リスト</h2>
+              <input id="pointSearch" class="search-box" type="search" placeholder="経穴名・属性で検索" />
+            </div>
+            <div id="pointList" class="point-list"></div>
+          </section>
+
+          <section class="primary-panel hidden" id="teacherPanel" data-panel="teacher">
+            <div class="section-heading">
+              <h2>AI先生</h2>
+              <button id="teacherSpeak">回答を読む</button>
+            </div>
+            <div class="teacher-box">
+              <textarea id="teacherQuestion" rows="4" placeholder="例：心経の五輸穴を覚えたい / 極泉の位置を覚えたい"></textarea>
+              <div class="teacher-actions">
+                <button data-teacher-preset="順番を覚えたい">順番</button>
+                <button data-teacher-preset="属性を覚えたい">属性</button>
+                <button data-teacher-preset="位置を覚えたい">位置</button>
+                <button class="primary-action" id="askTeacher">提案</button>
+              </div>
+              <article id="teacherAnswer" class="teacher-answer"></article>
+            </div>
+          </section>
+
+          <section class="primary-panel hidden" id="reviewPanel" data-panel="review">
+            <div class="section-heading">
+              <h2>苦手復習</h2>
+              <button id="clearMistakes">記録を消す</button>
+            </div>
+            <div id="reviewList" class="review-list"></div>
+          </section>
+        </section>
+
+        <aside class="detail-panel">
+          <section class="body-panel">
+            <div class="section-heading">
+              <h2>位置</h2>
+              <div class="segmented compact">
+                <button class="active" data-view="front">前</button>
+                <button data-view="back">後</button>
+              </div>
+            </div>
+            <div class="body-canvas">
+              <svg id="bodyMap" viewBox="0 0 100 100" role="img" aria-label="人体図">
+                <defs>
+                  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="2.6" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <g id="frontFigure" class="figure-view">
+                  <circle class="body-fill" cx="50" cy="12" r="7" />
+                  <path class="body-fill" d="M39 22 C38 30 36 38 36 50 C36 62 41 66 41 76 L38 94 L47 94 L50 72 L53 94 L62 94 L59 76 C59 66 64 62 64 50 C64 38 62 30 61 22 C56 25 44 25 39 22Z" />
+                  <path class="body-fill limb" d="M39 25 C31 29 24 39 21 51 L16 79 L10 78 L15 48 C18 35 26 25 37 20Z" />
+                  <path class="body-fill limb" d="M61 25 C69 29 76 39 79 51 L84 79 L90 78 L85 48 C82 35 74 25 63 20Z" />
+                  <path class="body-line" d="M43 24 C44 40 44 54 43 66" />
+                  <path class="body-line" d="M57 24 C56 40 56 54 57 66" />
+                </g>
+                <g id="backFigure" class="figure-view hidden">
+                  <circle class="body-fill" cx="50" cy="12" r="7" />
+                  <path class="body-fill" d="M38 22 C36 34 35 47 36 58 C37 68 42 70 42 78 L39 94 L47 94 L50 73 L53 94 L61 94 L58 78 C58 70 63 68 64 58 C65 47 64 34 62 22 C57 25 43 25 38 22Z" />
+                  <path class="body-fill limb" d="M38 24 C28 29 22 41 19 53 L15 78 L9 77 L14 49 C17 35 26 24 37 20Z" />
+                  <path class="body-fill limb" d="M62 24 C72 29 78 41 81 53 L85 78 L91 77 L86 49 C83 35 74 24 63 20Z" />
+                  <path class="body-line spine" d="M50 21 L50 68" />
+                  <path class="body-line" d="M42 25 C42 40 42 54 43 67" />
+                  <path class="body-line" d="M58 25 C58 40 58 54 57 67" />
+                </g>
+                <g id="routeLayer"></g>
+                <g id="pointLayer"></g>
+              </svg>
+            </div>
+          </section>
+
+          <section class="point-detail">
+            <div class="point-kicker" id="pointCode">HT1</div>
+            <h2 id="pointName">極泉</h2>
+            <p id="pointMeridian"></p>
+            <div id="pointBadges" class="badge-row"></div>
+            <p id="pointLocation" class="location-text"></p>
+            <div class="detail-actions">
+              <button class="primary-action" id="readPoint">この経穴を読む</button>
+              <button id="quizThisPoint">これを問題にする</button>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

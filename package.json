@@ -1,0 +1,16 @@
+{
+  "name": "keiraku-ai-study",
+  "version": "0.1.0",
+  "private": true,
+  "description": "経絡・経穴国家試験対策AI学習アプリ",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "preview": "python3 -m http.server 4173"
+  },
+  "keywords": [
+    "acupuncture",
+    "keiraku",
+    "study",
+    "vercel"
+  ]
+}
